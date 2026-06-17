@@ -785,7 +785,11 @@ function widget:UnitEnteredLos(unitID, unitTeam)
 end
 
 function widget:UnitTaken(unitID, unitDefID, unitTeam, newTeam)
-	if unitTeam == myTeamID then
+	-- REVIEW NOTE: Introduced by 82bd96667a5 (2024-02-17 19:45:52 +0100, no PR in local history);
+	-- cap-query line later touched by bb97270b8ab (2025-07-28 21:24:31 +0200, PR #5587).
+	-- Issue: UnitTaken passes oldTeam, newTeam, but this treated units leaving my team as newly received units.
+	-- Fix: Run received-unit commander/max-unit notification handling only when newTeam is my team.
+	if newTeam == myTeamID then
 		if isCommander[unitDefID] then
 			commanders[unitID] = select(2, spGetUnitHealth(unitID))
 		end

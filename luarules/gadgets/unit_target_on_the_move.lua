@@ -31,7 +31,10 @@ function GG.GetUnitTarget(unitID)
 			spGetUnitRulesParam(unitID, "targetCoordY"),
 			spGetUnitRulesParam(unitID, "targetCoordZ"),
 		}
-		targetID = targetID[1] ~= -1 and targetID[3] ~= -1 and targetID or nil
+		-- REVIEW NOTE: Introduced by e591d4f65df (2014-09-06 18:29:38 +0000, no PR in local history).
+		-- Issue: Cleared target rules params could produce {nil, nil, nil} because nil ~= -1 is true.
+		-- Fix: Require all coordinate params to exist before returning a coordinate target.
+		targetID = targetID[1] and targetID[2] and targetID[3] and targetID[1] ~= -1 and targetID[3] ~= -1 and targetID or nil
 	end
 	return targetID
 end
@@ -818,6 +821,10 @@ if gadgetHandler:IsSyncedCode() then
 		local targetCount = #targets
 		local activeIndex = 0
 		local updateIndex = 0 -- table.remove is slow, as is iterating forward then backward, so we do an erase-remove
+		-- REVIEW NOTE: Introduced by 3b68e2945c3 (2026-06-16 22:09:21 +0200, PR #7957).
+		-- Issue: Multiple targetDrop events sent in forward order made unsynced table.remove consume shifted indexes.
+		-- Fix: Batch dropped indexes and send them to unsynced in descending order.
+		local dropIndexes, dropIndexCount
 		for index = 1, targetCount do
 			local targetData = targets[index]
 			if checkTarget(teamID, targetData.target) then
@@ -836,7 +843,14 @@ if gadgetHandler:IsSyncedCode() then
 					targets[updateIndex] = targetData
 				end
 			else
-				SendToUnsynced("targetDrop", unitID, index)
+				dropIndexCount = (dropIndexCount or 0) + 1
+				dropIndexes = dropIndexes or {}
+				dropIndexes[dropIndexCount] = index
+			end
+		end
+		if dropIndexCount then
+			for i = dropIndexCount, 1, -1 do
+				SendToUnsynced("targetDrop", unitID, dropIndexes[i])
 			end
 		end
 		if updateIndex == 0 then
@@ -963,8 +977,11 @@ else	-- UNSYNCED
 		spAssignMouseCursor("settarget", "cursorsettarget", false)
 		--show the command in the queue
 		spSetCustomCommandDrawData(CMD_UNIT_SET_TARGET, "settarget", queueColour, true)
-		spSetCustomCommandDrawData(CMD_UNIT_SET_TARGET_NO_GROUND, "settargetrectangle", queueColour, true)
-		spSetCustomCommandDrawData(CMD_UNIT_SET_TARGET_RECTANGLE, "settargetnoground", queueColour, true)
+		-- REVIEW NOTE: Introduced by 9c977bd7c48 (2025-11-08 00:57:35 +0100, PR #6100).
+		-- Issue: No-ground and rectangle command draw names were swapped, so the UI showed the wrong command state.
+		-- Fix: Match each command id with its corresponding draw data name.
+		spSetCustomCommandDrawData(CMD_UNIT_SET_TARGET_NO_GROUND, "settargetnoground", queueColour, true)
+		spSetCustomCommandDrawData(CMD_UNIT_SET_TARGET_RECTANGLE, "settargetrectangle", queueColour, true)
 	end
 
 	function gadget:PlayerChanged(playerID)
@@ -987,7 +1004,10 @@ else	-- UNSYNCED
 	end
 
 	function GG.getUnitTargetIndex(unitID)
-		return targetList[unitID] and targetList[unitID].currentIndex
+		-- REVIEW NOTE: Introduced by 546ecab531f (2026-06-05 01:57:21 +0200, PR #7863).
+		-- Issue: Unsynced state renamed the active index field to targetIndex but this accessor still read currentIndex.
+		-- Fix: Return the field actually maintained by targetIndex sync events.
+		return targetList[unitID] and targetList[unitID].targetIndex
 	end
 
 	function handleFailCommand(_, teamID)
@@ -1026,7 +1046,13 @@ else	-- UNSYNCED
 
 	function handleTargetListEvent(_, unitID, index, userTarget, targetA, targetB, targetC)
 		--tracy.ZoneBeginN(string.format("handleTargetListEvent %d %d ", unitID, index))
-		local unitData = getUnitTargetList(unitID, not targetA and index)
+		-- REVIEW NOTE: Latent in 2900da66ad8 (2026-06-05 20:04:03 +0200, PR #7871), made reachable by 3b68e2945c3 (2026-06-16 22:09:21 +0200, PR #7957).
+		-- Issue: Clear-from-index targetList events truncated the list, then wrote an empty {nil, nil, nil} target at that index.
+		-- Fix: Return immediately after applying clear/truncate events.
+		local unitData = getUnitTargetList(unitID, targetA == nil and index)
+		if targetA == nil then
+			return
+		end
 		if unitData then
 			unitData.targets[index] = {
 				userTarget = userTarget,

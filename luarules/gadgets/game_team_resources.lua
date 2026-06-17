@@ -41,8 +41,6 @@ local function setup(addResources)
     local startEnergy = Spring.GetModOptions().startenergy
     local bonusMultiplierEnabled = Spring.GetModOptions().bonusstartresourcemultiplier;
 
-    local commanderMinMetal, commanderMinEnergy = 0, 0
-
     -- Coop mode specific modification. Store amount of non-spectating players per team
     local teamPlayerCounts = {}
     if GG.coopMode then
@@ -72,6 +70,10 @@ local function setup(addResources)
         local startingEnergyStorage = startEnergyStorage * teamMultiplier * multiplier
 
         -- Get the player's start unit to make sure starting storage is no less than its storage
+        -- REVIEW NOTE: Introduced by 96055f23528 (2026-01-04 19:09:13 +0100, PR #6299).
+        -- Issue: Commander minimum storage was shared across teams, so teams without startUnit inherited the previous team's values.
+        -- Fix: Reset commander minimum storage for each team before reading that team's start unit.
+        local commanderMinMetal, commanderMinEnergy = 0, 0
         local com = UnitDefs[Spring.GetTeamRulesParam(teamID, 'startUnit')]
         if com then
             commanderMinMetal = com.metalStorage or 0

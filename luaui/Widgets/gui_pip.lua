@@ -13878,7 +13878,10 @@ local function DrawTrackedPlayerResourceBars()
 		end
 
 		-- Energy share slider
-		if energyShare and energyShare < 0.94 or energyShare > 0.96 then -- default energyShare = 0.949999
+		-- REVIEW NOTE: Introduced by a798d3761a1 (2026-01-30 21:11:44 +0100, PR #6794).
+		-- Issue: The right side of the or compared energyShare even when the guard was nil.
+		-- Fix: Keep both non-default threshold checks under the energyShare guard.
+		if energyShare and (energyShare < 0.94 or energyShare > 0.96) then -- default energyShare = 0.949999
 			local shareX = energyBarLeft + (totalBarWidth * energyShare)
 			glFunc.Color(0.9, 0.2, 0.2, 0.9)
 			local steps = 10

@@ -53,8 +53,11 @@ function gadget:Initialize()
 	local players = Spring.GetPlayerList()
 	for _, playerID in pairs(players) do
 		local _,active,spec,teamID = spGetPlayerInfo(playerID,false)
-		local leaderPlayerID, isDead, isAiTeam = Spring.GetTeamInfo(teamID, false)
-		if isDead == 0 and not isAiTeam then
+		-- REVIEW NOTE: Introduced by f67b63e4f41 (2025-11-02 15:58:29 +0100, no PR in local history).
+		-- Issue: GetTeamInfo returns teamID first, so leader/dead/AI were shifted and most players were not monitored.
+		-- Fix: Skip the leading teamID return and test the boolean isDead value directly.
+		local _, leaderPlayerID, isDead, isAiTeam = Spring.GetTeamInfo(teamID, false)
+		if not isDead and not isAiTeam then
 			--_, active, spec = spGetPlayerInfo(leaderPlayerID, false)
 			if active and not spec then
 				monitorPlayers[playerID] = true

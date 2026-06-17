@@ -456,8 +456,11 @@ if gadgetHandler:IsSyncedCode() then
 			local leaderPlayerID, isDead, isAiTeam, active, spec
 			for _, teamID in ipairs(teamList) do
 				if teamID ~= gaiaTeamID then
-					leaderPlayerID, isDead, isAiTeam = GetTeamInfo(teamID, false)
-					if isDead == 0 and not isAiTeam then
+					-- REVIEW NOTE: Introduced by a4b15555d46 (2025-02-08 13:54:11 +0100, PR #4299).
+					-- Issue: GetTeamInfo returns teamID first, so leader/dead/AI were shifted during active-team counting.
+					-- Fix: Skip the leading teamID return and test the boolean isDead value directly.
+					_, leaderPlayerID, isDead, isAiTeam = GetTeamInfo(teamID, false)
+					if not isDead and not isAiTeam then
 						_, active, spec = GetPlayerInfo(leaderPlayerID, false)
 						if active and not spec then
 							activeTeams = activeTeams + 1

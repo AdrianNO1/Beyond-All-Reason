@@ -446,7 +446,10 @@ end
 
 local function setTeamTable(teamID)
 	local minc, mrecl, einc, erecl
-	local _, leaderID, isDead, isAI, aID = spGetTeamInfo(teamID, false)
+	-- REVIEW NOTE: Introduced by d4d0107d04f (2026-03-16 21:43:08 +0100, PR #7134).
+	-- Issue: GetTeamInfo return 5 is side/faction, so tData.allyID was populated with a string.
+	-- Fix: Read the numeric allyTeamID from return 6 before storing it on teamData.
+	local _, leaderID, isDead, isAI, _, aID = spGetTeamInfo(teamID, false)
 	local leaderName, active, spectator = spGetPlayerInfo(leaderID, false)
 	leaderName = ((WG.playernames and WG.playernames.getPlayername) and WG.playernames.getPlayername(leaderID)) or leaderName
 	if teamID == gaiaID then

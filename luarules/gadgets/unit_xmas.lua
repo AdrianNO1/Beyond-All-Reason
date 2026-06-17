@@ -158,7 +158,10 @@ function initiateXmas()
 				local y = GetGroundHeight(x, z)
 				if y > 5 then
 					local groundType, groundType2 = Spring.GetGroundInfo(x,z)
-					if (type(groundType) == 'string' and groundType ~= "void" or groundType2 ~= "void") then	-- 105 compatibility
+					-- REVIEW NOTE: Introduced by b305dfe67f1 (2023-12-16 14:44:59 +0100, no PR in local history).
+					-- Issue: String groundType == "void" still passed because groundType2 ~= "void" is true when groundType2 is nil.
+					-- Fix: Only use the groundType2 fallback when the first return is not a string.
+					if ((type(groundType) == 'string' and groundType ~= "void") or (type(groundType) ~= 'string' and groundType2 ~= "void")) then	-- 105 compatibility
 						local caneType = math.ceil(random(1,7))
 						local featureID = Spring.CreateFeature('candycane'..caneType,x,y,z,random(0,360))
 						Spring.SetFeatureRotation(featureID, random(-12,12), random(-12,12), random(-180,180))

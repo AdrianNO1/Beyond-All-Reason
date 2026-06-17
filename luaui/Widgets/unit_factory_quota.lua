@@ -102,7 +102,11 @@ local function appendToFactoryQueue(factoryID, unitDefID)
     local insertPosition = 1
     if targetID then
         local _, _, _, _, buildProgress = Spring.GetUnitHealth(targetID)
-        if buildProgress < maxBuildProg and metalcosts[-currentCmdID] and (buildProgress * metalcosts[-currentCmdID]) < maxMetal then -- 7.5 % is the most that it is willing to cancel, and maximally 500 metal
+        -- REVIEW NOTE: Introduced by cbdd1053aa7 (2024-10-29 14:51:51 +0100, PR #3886);
+        -- front-insert condition later touched by ef0ed397fc2 (2024-10-30 08:35:59 -0400, PR #3891).
+        -- Issue: If the current worker target has no buildProgress, the quota update errors while checking whether to replace it.
+        -- Fix: Only use the replacement threshold when buildProgress exists.
+        if buildProgress and buildProgress < maxBuildProg and metalcosts[-currentCmdID] and (buildProgress * metalcosts[-currentCmdID]) < maxMetal then -- 7.5 % is the most that it is willing to cancel, and maximally 500 metal
             insertPosition = 0
         end
     else

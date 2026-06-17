@@ -458,7 +458,10 @@ local function GlassUnitDestroyed(unitID)
 	teamColors[unitID] = nil
 end
 
-function gadget:UnitTaken(unitID, unitDefID, newTeam, oldTeam)
+-- REVIEW NOTE: Introduced by 194c249abc1 (2019-11-08 02:58:03 +0100, no PR in local history).
+-- Issue: UnitTaken passes oldTeam, newTeam, but this handler treated the old team as newTeam.
+-- Fix: Name the arguments in engine order and recolor glass units from the actual new team.
+function gadget:UnitTaken(unitID, unitDefID, oldTeam, newTeam)
 	teamColors[unitID] = { spGetTeamColor(newTeam) }
 end
 

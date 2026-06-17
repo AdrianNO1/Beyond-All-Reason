@@ -73,7 +73,10 @@ local function CheckUnit(unitID)
 	end
 
 	local _, buildProgress = Spring.GetUnitIsBeingBuilt(unitID)
-	if buildProgress >= blockingBuildProgress then
+	-- REVIEW NOTE: Introduced by 60f9cac998b (2024-04-22 13:06:51 +0200, PR #2870).
+	-- Issue: GetUnitIsBeingBuilt can return no buildProgress for a non-building unit, making the comparison below error.
+	-- Fix: Treat missing build progress as a reason to remove the unit from the temporary non-blocking list.
+	if not buildProgress or buildProgress >= blockingBuildProgress then
 		return true
 	end
 

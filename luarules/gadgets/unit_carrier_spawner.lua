@@ -1201,7 +1201,10 @@ local function updateCarrier(carrierID, carrierMetaData, frame)
 	local weapontargettype,_,weapontarget = Spring.GetUnitWeaponTarget(carrierID,carrierMetaData.weaponNr)
 
 	--Handles an attack order given to the carrier.
-	if not recallDrones and cmdID == CMD.ATTACK or weapontarget then
+	-- REVIEW NOTE: Introduced by 1284e003b76 (2024-09-12 07:37:25 +0200, PR #3696).
+	-- Issue: The weapon-target side of the or bypassed recallDrones because Lua parses and before or.
+	-- Fix: Keep both attack-order and weapon-target handling under the not-recalling guard.
+	if not recallDrones and (cmdID == CMD.ATTACK or weapontarget) then
 		if cmdID == CMD.ATTACK then
 			if cmdParam_1 and not cmdParam_2 then
 				target = cmdParam_1
@@ -1304,7 +1307,10 @@ local function updateCarrier(carrierID, carrierMetaData, frame)
 				elseif droneData.activeDocking == false then
 					droneAlive = healUnit(subUnitID, -carrierMetaData.decayRate, resourceFrames, droneCurrentHealth, droneData.originalMaxHealth)
 				end
-				if droneAlive and carrierMetaData.docking and 100*droneCurrentHealth/droneData.originalMaxHealth < carrierMetaData.dockToHealThreshold or (droneData.droneAirTime and ((droneData.droneAirTime + droneData.lastLiftOff) < frame)) then
+				-- REVIEW NOTE: Introduced by 35a8fb6a00e (2026-02-22 08:20:30 +0100, PR #6926).
+				-- Issue: Drone airtime expiry could queue docking even after heal/decay marked the drone dead.
+				-- Fix: Keep both low-health and airtime docking reasons under the droneAlive and docking guards.
+				if droneAlive and carrierMetaData.docking and (100*droneCurrentHealth/droneData.originalMaxHealth < carrierMetaData.dockToHealThreshold or (droneData.droneAirTime and ((droneData.droneAirTime + droneData.lastLiftOff) < frame))) then
 					dockUnitQueue(carrierID, subUnitID)
 				end
 			end

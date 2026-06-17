@@ -55,7 +55,10 @@ function gadget:UnitCreated(unitID, unitDefID, unitTeam)
 end
 
 function gadget:UnitDestroyed(unitID, unitDefID, unitTeam, attackerID, attackerDefID, attackerTeam, weaponDefID)
-	if stunnedUnits[unitDefID] then
+	-- REVIEW NOTE: Introduced by 3d8de1ca1b4 (2020-04-12 23:01:58 +0200, no PR in local history).
+	-- Issue: Destroy cleanup checked stunnedUnits[unitDefID], leaving stunned unit IDs in the cleanup table.
+	-- Fix: Check the same unitID key that UnitDamaged inserts and GameFrame clears.
+	if stunnedUnits[unitID] then
         stunnedUnits[unitID] = nil
 	end
 end

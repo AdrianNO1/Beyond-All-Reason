@@ -360,7 +360,10 @@ function gadget:UnitCreated(unitID, unitDefID, unitTeam, builderID)
 	if not enabled then return end
 	if builderID and GUIUnitSoundEffects[unitDefID]then
 		local _, buildProgress = Spring.GetUnitIsBeingBuilt(unitID)
-		if buildProgress < 0.05 then	--buildProgress
+		-- REVIEW NOTE: Introduced by 60f9cac998b (2024-04-22 13:06:51 +0200, PR #2870).
+		-- Issue: GetUnitIsBeingBuilt can return no buildProgress, making the early-build sound check error.
+		-- Fix: Only play the early-build sound when buildProgress is present and still below the threshold.
+		if buildProgress and buildProgress < 0.05 then	--buildProgress
 			if myTeamID == spGetUnitTeam(builderID) then
 				local posx, posy, posz = spGetUnitPosition(unitID)
 				if CurrentGameFrame >= UnitCreatedSoundDelayLastFrame + UnitCreatedSoundDelayFrames then

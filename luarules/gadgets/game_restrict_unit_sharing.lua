@@ -47,7 +47,10 @@ function gadget:AllowUnitTransfer(unitID, unitDefID, fromTeamID, toTeamID, captu
 	if (capture) and (not Spring.AreTeamsAllied(fromTeamID, toTeamID)) or fromTeamID == Spring.GetGaiaTeamID() or toTeamID == Spring.GetGaiaTeamID() then
 		return true
 	end
-	beingBuilt, buildProgress = spGetUnitIsBeingBuilt(unitID)
+	-- REVIEW NOTE: Introduced by 68363caf098 (2026-04-05 09:06:54 +0300, PR #7300).
+	-- Issue: beingBuilt/buildProgress were assigned without local, leaking globals during transfer checks.
+	-- Fix: Keep the build-state values local to this AllowUnitTransfer call.
+	local beingBuilt, buildProgress = spGetUnitIsBeingBuilt(unitID)
 	if beingBuilt and buildProgress > 0 and next(Spring.GetPlayerList(fromTeamID, true)) ~= nil then
 		return false -- Sharing partly built nanoframes is not allowed because letting it decay bypasses taxation and letting it build runs out the debuff early. Also if you can't assist ally build the unit could get stuck in factory.
 	end

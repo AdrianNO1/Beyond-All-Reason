@@ -901,7 +901,10 @@ function widgetHandler:HookReorderPost(name, topMethod)
 	-- We define some methods to be topMethod, those will hard set the callinDepth as a consistency
 	-- measure.
 	local func = self[name]
-	if not func or not type(func) == 'function' then
+	-- REVIEW NOTE: Introduced by 154eb886a94 (2024-11-20 17:29:28 +0100, PR #3941).
+	-- Issue: `not type(func) == 'function'` is always false for non-nil values, so a non-function hook target could pass the guard.
+	-- Fix: Compare the type result directly before wrapping the hook.
+	if not func or type(func) ~= 'function' then
 		Spring.Log("barwidgets.lua", LOG.WARNING, name .. " does not exist or isn't a function")
 		return
 	end

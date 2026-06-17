@@ -114,8 +114,11 @@ for weaponDefID, wDef in ipairs(WeaponDefs) do
 	end
 	
 	--generate list of exempted weapons to improve performance
-	if wDef.damages and wDef.damages.impulseFactor == 0 or
-		(wDef.damages.impulseFactor < minImpulseFactor and wDef.damages.impulseBoost < maxDamage(wDef.damages) * minImpulseToDamageRatio) then
+	-- REVIEW NOTE: Introduced by 9d4dc6d326a (2024-09-23 14:43:06 -0400, PR #3640).
+	-- Issue: The right side of the or read wDef.damages fields outside the wDef.damages guard.
+	-- Fix: Put the full ignore test under one damages-table guard.
+	if wDef.damages and (wDef.damages.impulseFactor == 0 or
+		(wDef.damages.impulseFactor < minImpulseFactor and wDef.damages.impulseBoost < maxDamage(wDef.damages) * minImpulseToDamageRatio)) then
 		weaponDefIgnored[weaponDefID] = true
 	end
 end

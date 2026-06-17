@@ -941,7 +941,10 @@ function widget:VisibleUnitAdded(unitID, unitDefID, unitTeam, noupload)
 		unitTeam = unitTeam or spGetUnitTeam(unitID)
 
 		local _, _, _, _, buildProgress = Spring.GetUnitHealth(unitID)
-		if buildProgress < 1 then return end
+		-- REVIEW NOTE: Introduced by c9ff5233d98 (2024-06-07 14:47:21 +0200, PR #3111).
+		-- Issue: Finished units can have nil buildProgress, so directly comparing it could error when an orb unit became visible.
+		-- Fix: Only skip unfinished units when buildProgress is present and below 1.
+		if buildProgress and buildProgress < 1 then return end
 
 		local instanceCache = orbUnitDefs[unitDefID]
 		instanceCache[5] = shieldFinishFrames[unitID] or 0
